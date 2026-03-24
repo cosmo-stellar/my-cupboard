@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#c9935a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My Cupboard">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>My Cupboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap');
+
+:root {
+  --wood-deep:  #2b1d12;
+  --wood-dark:  #3e2611;
+  --wood-mid:   #5c3820;
+  --wood-light: #7a4f2e;
+  --wood-hi:    #a87348;
+  --metal-hi:   #c0b090;
+  --cream:      #f5edd8;
+  --accent:     #c9935a;
+  --accent2:    #e8b87a;
+  --interior:   #f0e8d0;
+  --locker-col: #6b7fa0;
+  --wood-grain: #8a5e38;
+  --muted:      #7a6050;
+  --danger:     #c0614a;
+  --success:    #6aab7e;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Jost', sans-serif;
+  background: radial-gradient(ellipse at 50% 30%, #1a1008, #0d0804);
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── SCREENS ── */
+.screen { display: none; width: 100%; height: 100vh; height: 100dvh; align-items: center; justify-content: center; flex-direction: column; }
+.screen.active { display: flex; }
+
+/* ════════════════════════════════
+   GOOGLE SIGN-IN SCREEN
+════════════════════════════════ */
+#authScreen { gap: 20px; padding: 30px; text-align: center; }
+
+.auth-icon { font-size: 4rem; animation: float 3s ease-in-out infinite; }
+.auth-title {
+  font-family: 'Cormorant Garamond', serif;
+  color: var(--accent2); font-size: 2rem; letter-spacing: 2px;
+}
+.auth-sub { color: var(--muted); font-size: 0.8rem; letter-spacing: 2px; text-transform: uppercase; }
+.auth-desc { color: var(--wood-grain); font-size: 0.85rem; max-width: 280px; line-height: 1.6; margin-top: 8px; }
+
+.google-btn {
+  display: flex; align-items: center; gap: 12px;
+  background: white; color: #444;
+  border: none; border-radius: 6px;
+  padding: 13px 24px;
+  font-family: 'Jost', sans-serif; font-size: 0.95rem; font-weight: 500;
+  cursor: pointer; transition: all 0.2s;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  margin-top: 8px;
+}
+.google-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
+.google-logo { width: 22px; }
+
+.skip-btn {
+  background: transparent; border: 1px solid var(--wood-mid);
+  color: var(--muted); font-family: 'Jost', sans-serif;
+  font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase;
+  padding: 9px 20px; border-radius: 4px; cursor: pointer; transition: all 0.2s;
+}
+.skip-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.sync-status {
+  font-size: 0.72rem; color: var(--muted); letter-spacing: 1px;
+  display: flex; align-items: center; gap: 6px;
+}
+.sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.sync-dot.connected { background: var(--success); animation: pulse 2s infinite; }
+.sync-dot.syncing { background: var(--accent); animation: pulse 0.6s infinite; }
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+/* ════════════════════════════════
+   WELCOME SCREEN
+════════════════════════════════ */
+#welcomeScreen { gap: 20px; }
+
+.welcome-icon { font-size: 5rem; animation: fadeUp 1s ease 0.2s forwards, float 3s ease-in-out 1.5s infinite; opacity: 0; }
+.welcome-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(2rem, 7vw, 3.5rem);
+  color: var(--accent2); text-align: center; letter-spacing: 3px;
+  animation: fadeUp 1s ease 0.4s forwards; opacity: 0;
+  text-shadow: 0 2px 30px rgba(201,147,90,0.4);
+}
+.welcome-sub {
+  font-size: 0.8rem; color: var(--wood-grain); letter-spacing: 4px; text-transform: uppercase;
+  animation: fadeUp 1s ease 0.6s forwards; opacity: 0;
+}
+.welcome-user {
+  font-size: 0.8rem; color: var(--muted);
+  animation: fadeUp 1s ease 0.7s forwards; opacity: 0;
+  display: flex; align-items: center; gap: 8px;
+}
+.welcome-avatar { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--wood-mid); }
+
+.open-btn {
+  background: linear-gradient(135deg, var(--wood-mid), var(--wood-light));
+  border: 1px solid var(--wood-hi); color: var(--cream);
+  font-family: 'Jost', sans-serif; font-size: 1rem; font-weight: 500;
+  letter-spacing: 3px; text-transform: uppercase;
+  padding: 14px 40px; border-radius: 4px; cursor: pointer;
+  animation: fadeUp 1s ease 0.9s forwards; opacity: 0;
+  transition: all 0.3s; box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+.open-btn:hover { background: linear-gradient(135deg, var(--wood-light), var(--wood-hi)); transform: translateY(-2px); }
+
+/* ════════════════════════════════
+   DOOR ANIMATION
+════════════════════════════════ */
+.door-container {
+  position: fixed; inset: 0; z-index: 500; perspective: 1200px;
+  pointer-events: none; display: flex;
+}
+.door-container.hidden { display: none; }
+.door-left, .door-right {
+  flex: 1; transition: transform 1.4s cubic-bezier(0.4,0,0.2,1);
+  transform-origin: left center; position: relative;
+  background: linear-gradient(180deg, var(--wood-mid), var(--wood-dark));
+  display: flex; align-items: center; justify-content: center;
+}
+.door-right { transform-origin: right center; background: linear-gradient(180deg, var(--wood-light), var(--wood-mid)); }
+.door-panel { width: 60%; height: 70%; border: 2px solid var(--wood-hi); opacity: 0.3; border-radius: 2px; }
+.door-handle {
+  position: absolute; width: 8px; height: 30px;
+  background: var(--metal-hi); border-radius: 4px; right: 12px;
+}
+.door-right .door-handle { right: auto; left: 12px; }
+.door-left.open  { transform: rotateY(-110deg); }
+.door-right.open { transform: rotateY(110deg); }
+
+/* ════════════════════════════════
+   CUPBOARD SCREEN
+════════════════════════════════ */
+#cupboardScreen { perspective: 1200px; }
+
+.scene-bar {
+  position: fixed; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px;
+  background: linear-gradient(to bottom, rgba(13,8,4,0.95), transparent);
+  z-index: 100;
+}
+.scene-bar-title {
+  font-family: 'Cormorant Garamond', serif;
+  color: var(--wood-grain); font-size: 0.8rem; letter-spacing: 3px;
+}
+.sync-pill {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 0.65rem; color: var(--muted); letter-spacing: 1px;
+  cursor: pointer; padding: 4px 10px;
+  border: 1px solid var(--wood-dark); border-radius: 20px;
+  transition: all 0.2s;
+}
+.sync-pill:hover { border-color: var(--accent); color: var(--accent); }
+
+.cupboard-body { width: min(400px, 92vw); position: relative; animation: fadeUp 0.8s ease forwards; }
+
+.cupboard-frame {
+  background: linear-gradient(180deg, var(--wood-mid), var(--wood-dark));
+  border: 5px solid var(--wood-deep); border-radius: 6px 6px 2px 2px; padding: 9px;
+  box-shadow: inset 0 0 0 2px var(--wood-hi), 0 30px 80px rgba(0,0,0,0.9);
+}
+.cupboard-frame::before {
+  content: ''; position: absolute; inset: 0;
+  background: repeating-linear-gradient(170deg, transparent 0px, transparent 8px, rgba(255,255,255,0.015) 8px, rgba(255,255,255,0.015) 9px);
+  border-radius: 4px; pointer-events: none;
+}
+.top-rail { height: 12px; background: linear-gradient(180deg, var(--wood-hi), var(--wood-light)); border-radius: 3px 3px 0 0; margin-bottom: 5px; }
+.interior { background: var(--interior); border-radius: 2px; overflow: hidden; box-shadow: inset 0 0 20px rgba(0,0,0,0.2); }
+
+/* Sections */
+.section-a { border-bottom: 4px solid var(--wood-dark); padding: 5px; background: linear-gradient(180deg,#e8dfc8,#f0e8d0); }
+.grid-2x3 { display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(2,1fr); gap: 3px; height: 120px; }
+
+.middle-row { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 4px solid var(--wood-dark); }
+.section-b { border-right: 3px solid var(--wood-dark); background: linear-gradient(180deg,#ede5ce,#f0e8d0); padding: 5px; }
+.grid-2x2 { display: grid; grid-template-columns: repeat(2,1fr); grid-template-rows: repeat(2,1fr); gap: 3px; height: 95px; }
+
+.section-c { display: flex; flex-direction: column; background: linear-gradient(180deg,#ede5ce,#f0e8d0); }
+.locker-cell {
+  flex: 1; border-bottom: 3px solid var(--wood-dark);
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--locker-col), #4a5f80);
+  cursor: pointer; position: relative; transition: filter 0.2s;
+}
+.locker-cell:hover { filter: brightness(1.15); }
+.locker-face { text-align: center; }
+.locker-icon { font-size: 1.3rem; display: block; margin-bottom: 2px; }
+.locker-name { font-family: 'Cormorant Garamond', serif; font-size: 0.78rem; letter-spacing: 2px; color: rgba(255,255,255,0.9); }
+.locker-handle {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  width: 5px; height: 20px; background: var(--metal-hi); border-radius: 3px;
+}
+.grid-2x1 { display: grid; grid-template-columns: 1fr; grid-template-rows: repeat(2,1fr); gap: 3px; padding: 5px; height: 55px; }
+
+.section-d {
+  background: linear-gradient(180deg,#d8d0b8,#dfd7bf); padding: 4px 5px;
+  cursor: pointer; transition: filter 0.2s;
+}
+.section-d:hover { filter: brightness(1.06); }
+.storeroom-inner {
+  height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px dashed rgba(0,0,0,0.15); border-radius: 2px;
+}
+.storeroom-inner span { font-size: 0.62rem; color: var(--wood-mid); letter-spacing: 1px; }
+
+.apt-cell {
+  background: linear-gradient(160deg,#f8f2e0,#ede5ce);
+  border: 1px solid rgba(0,0,0,0.1); border-radius: 2px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 2px; position: relative; overflow: hidden;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.apt-cell::after { content:''; position:absolute; inset:0; background:linear-gradient(to bottom,rgba(255,255,255,0.3),transparent); pointer-events:none; }
+.apt-cell:hover { background: linear-gradient(160deg,#fff8ea,#f5edda); box-shadow: 0 0 0 2px var(--accent); }
+.apt-cell .cell-icon { font-size: 0.95rem; }
+.apt-cell .cell-name { font-size: 0.42rem; color: var(--wood-mid); opacity: 0.7; text-align: center; padding: 0 2px; line-height: 1.2; }
+
+.bottom-rail { height: 9px; background: linear-gradient(180deg,var(--wood-light),var(--wood-mid)); border-radius:0 0 3px 3px; margin-top: 5px; }
+.cupboard-legs { display:flex; justify-content:space-between; padding:0 18px; }
+.leg { width:14px; height:18px; background:linear-gradient(180deg,var(--wood-dark),var(--wood-deep)); border-radius:0 0 4px 4px; }
+
+/* ════════════════════════════════
+   APARTMENT SCREEN
+════════════════════════════════ */
+#apartmentScreen {
+  flex-direction: column; padding: 20px; overflow-y: auto;
+  align-items: center; padding-top: 70px;
+}
+.apt-header { text-align: center; margin-bottom: 20px; }
+.apt-header h2 { font-family:'Cormorant Garamond',serif; color:var(--accent2); font-size:1.7rem; letter-spacing:2px; }
+.apt-header p { color:var(--wood-grain); font-size:0.72rem; letter-spacing:3px; text-transform:uppercase; margin-top:4px; }
+
+.back-btn {
+  background:transparent; border:1px solid var(--wood-mid); color:var(--wood-grain);
+  font-family:'Jost',sans-serif; font-size:0.72rem; letter-spacing:2px; text-transform:uppercase;
+  padding:7px 16px; border-radius:3px; cursor:pointer; transition:all 0.2s;
+  display:inline-flex; align-items:center; gap:6px; margin-bottom:18px;
+}
+.back-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+.topview-container {
+  background: linear-gradient(160deg,#c8bfa5,#b8af95);
+  border-radius:8px; padding:12px;
+  box-shadow:0 10px 40px rgba(0,0,0,0.6), inset 0 0 30px rgba(0,0,0,0.15);
+  width:100%; max-width:440px;
+}
+.topview-label { text-align:center; font-size:0.6rem; color:rgba(0,0,0,0.4); letter-spacing:2px; text-transform:uppercase; margin-bottom:10px; }
+.topview-grid { display:grid; gap:8px; }
+
+.topview-col {
+  background: linear-gradient(180deg,#ede4cc,#e0d8be);
+  border-radius:6px; padding:10px; cursor:pointer;
+  transition:all 0.2s; border:2px solid transparent;
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+  box-shadow:0 3px 10px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.5);
+  position:relative;
+}
+.topview-col:hover { border-color:var(--accent); transform:translateY(-2px); box-shadow:0 8px 20px rgba(201,147,90,0.3); }
+.clothes-stack { width:100%; display:flex; flex-direction:column; gap:3px; }
+.cloth-top-strip { height:13px; border-radius:3px; width:100%; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
+.topview-col-name { font-size:0.68rem; color:var(--wood-dark); letter-spacing:1px; font-weight:500; }
+.topview-col-count { font-size:0.58rem; color:var(--wood-mid); opacity:0.7; }
+.topview-col::after { content:'↓ open'; position:absolute; bottom:5px; right:8px; font-size:0.48rem; color:rgba(0,0,0,0.25); letter-spacing:1px; }
+
+/* ════════════════════════════════
+   CLOTHES SCREEN
+════════════════════════════════ */
+#clothesScreen {
+  flex-direction:column; padding:20px; overflow-y:auto;
+  align-items:center; padding-top:70px;
+}
+.clothes-header-bar { text-align:center; margin-bottom:16px; width:100%; max-width:520px; }
+.clothes-header-bar h2 { font-family:'Cormorant Garamond',serif; color:var(--accent2); font-size:1.5rem; }
+.clothes-header-bar p { color:var(--wood-grain); font-size:0.72rem; letter-spacing:2px; }
+
+.clothes-toolbar { display:flex; gap:8px; justify-content:center; margin-bottom:14px; flex-wrap:wrap; }
+.tool-btn {
+  background:transparent; border:1px solid var(--wood-mid); color:var(--wood-grain);
+  font-family:'Jost',sans-serif; font-size:0.7rem; letter-spacing:1px;
+  padding:7px 14px; border-radius:3px; cursor:pointer; transition:all 0.2s; text-transform:uppercase;
+}
+.tool-btn:hover { border-color:var(--accent); color:var(--accent); }
+.tool-btn.primary { background:var(--accent); border-color:var(--accent); color:var(--wood-deep); font-weight:600; }
+.tool-btn.primary:hover { background:var(--accent2); border-color:var(--accent2); }
+
+.clothes-list { display:flex; flex-direction:column; gap:10px; width:100%; max-width:520px; }
+
+.cloth-item {
+  background:linear-gradient(135deg,#2d2215,#231a10);
+  border:1px solid var(--wood-dark); border-radius:8px;
+  display:flex; align-items:center; gap:12px; padding:11px;
+  transition:all 0.2s; position:relative;
+}
+.cloth-item:hover { border-color:var(--accent); transform:translateX(3px); }
+
+.cloth-thumb {
+  width:65px; height:65px; border-radius:6px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:2rem; overflow:hidden;
+}
+.cloth-thumb img { width:100%; height:100%; object-fit:cover; border-radius:6px; }
+
+.cloth-details { flex:1; min-width:0; }
+.cloth-item-name { font-family:'Cormorant Garamond',serif; color:var(--cream); font-size:1rem; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cloth-item-meta { color:var(--wood-grain); font-size:0.72rem; display:flex; align-items:center; gap:5px; }
+.cloth-color-dot { width:9px; height:9px; border-radius:50%; border:1px solid rgba(255,255,255,0.2); flex-shrink:0; }
+
+.cloth-item-actions { display:flex; flex-direction:column; gap:5px; }
+.icon-btn {
+  background:transparent; border:1px solid var(--wood-mid); color:var(--wood-grain);
+  width:30px; height:30px; border-radius:4px; cursor:pointer; font-size:0.82rem;
+  display:flex; align-items:center; justify-content:center; transition:all 0.2s;
+}
+.icon-btn:hover { border-color:var(--accent); color:var(--accent); }
+.icon-btn.del:hover { border-color:var(--danger); color:var(--danger); }
+
+.empty-clothes { text-align:center; padding:40px 20px; color:var(--wood-mid); }
+.empty-clothes .e-icon { font-size:3rem; margin-bottom:10px; }
+.empty-clothes p { font-size:0.82rem; letter-spacing:1px; }
+
+/* ════════════════════════════════
+   MODAL
+════════════════════════════════ */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.82);
+  display:flex; align-items:flex-end; justify-content:center;
+  z-index:9999; opacity:0; pointer-events:none; transition:opacity 0.2s;
+}
+.modal-overlay.open { opacity:1; pointer-events:all; }
+
+.modal-box {
+  background:linear-gradient(160deg,#2d2215,#1e1710);
+  border:1px solid var(--wood-mid); border-radius:16px 16px 0 0;
+  padding:24px 22px 32px; width:100%; max-width:480px;
+  transform:translateY(100%); transition:transform 0.3s cubic-bezier(0.4,0,0.2,1);
+  box-shadow:0 -20px 60px rgba(0,0,0,0.7);
+}
+.modal-overlay.open .modal-box { transform:translateY(0); }
+
+.modal-drag { width:40px; height:4px; background:var(--wood-mid); border-radius:2px; margin:0 auto 18px; }
+.modal-box h3 { font-family:'Cormorant Garamond',serif; color:var(--accent); font-size:1.2rem; margin-bottom:16px; }
+
+.modal-box label { display:block; font-size:0.68rem; color:var(--wood-grain); letter-spacing:2px; text-transform:uppercase; margin-bottom:5px; margin-top:14px; }
+.modal-box label:first-of-type { margin-top:0; }
+
+.modal-box input, .modal-box select {
+  width:100%; background:var(--wood-deep); border:1px solid var(--wood-mid);
+  border-radius:6px; color:var(--cream); font-family:'Jost',sans-serif;
+  font-size:0.88rem; padding:10px 12px; outline:none; transition:border-color 0.15s;
+}
+.modal-box input:focus, .modal-box select:focus { border-color:var(--accent); }
+.modal-box input[type=color] { height:44px; padding:4px 8px; cursor:pointer; }
+
+.modal-btns { display:flex; gap:8px; margin-top:20px; }
+.modal-btns button {
+  flex:1; padding:12px; border:none; border-radius:8px;
+  font-family:'Jost',sans-serif; font-weight:500; font-size:0.88rem; cursor:pointer; transition:opacity 0.2s;
+}
+.m-confirm { background:var(--accent); color:var(--wood-deep); font-weight:600; }
+.m-cancel  { background:var(--wood-dark); color:var(--wood-grain); }
+.m-confirm:hover, .m-cancel:hover { opacity:0.8; }
+
+/* Toast */
+.toast {
+  position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(80px);
+  background:var(--wood-dark); border:1px solid var(--wood-mid); color:var(--cream);
+  padding:10px 20px; border-radius:30px; font-size:0.78rem; letter-spacing:1px;
+  z-index:99999; transition:transform 0.3s; pointer-events:none;
+}
+.toast.show { transform:translateX(-50%) translateY(0); }
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-thumb { background: var(--wood-mid); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- DOOR ANIMATION -->
+<div class="door-container hidden" id="doorContainer">
+  <div class="door-left" id="doorLeft"><div class="door-panel"></div><div class="door-handle"></div></div>
+  <div class="door-right" id="doorRight"><div class="door-panel"></div><div class="door-handle"></div></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ══ AUTH SCREEN ══ -->
+<div class="screen active" id="authScreen">
+  <div class="auth-icon">🚪</div>
+  <h1 class="auth-title">My Cupboard</h1>
+  <p class="auth-sub">Personal Wardrobe Organizer</p>
+  <p class="auth-desc">Sign in with Google to sync your wardrobe data across all your devices securely.</p>
+  <button class="google-btn" onclick="signInWithGoogle()">
+    <svg class="google-logo" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+    Continue with Google
+  </button>
+  <button class="skip-btn" onclick="skipAuth()">Use Offline (no sync)</button>
+  <div class="sync-status" id="authStatus">
+    <div class="sync-dot" id="authDot"></div>
+    <span id="authStatusText">Not connected</span>
+  </div>
+</div>
+
+<!-- ══ WELCOME SCREEN ══ -->
+<div class="screen" id="welcomeScreen">
+  <div class="welcome-icon">🚪</div>
+  <h1 class="welcome-title">Welcome to<br>My Cupboard</h1>
+  <p class="welcome-sub">Your wardrobe, organized</p>
+  <div class="welcome-user" id="welcomeUser" style="display:none">
+    <img class="welcome-avatar" id="welcomeAvatar" src="" alt="">
+    <span id="welcomeName"></span>
+  </div>
+  <button class="open-btn" onclick="openCupboard()">Open Cupboard</button>
+</div>
+
+<!-- ══ CUPBOARD SCREEN ══ -->
+<div class="screen" id="cupboardScreen">
+  <div class="scene-bar">
+    <span class="scene-bar-title">Click an apartment</span>
+    <div class="sync-pill" onclick="syncNow()" id="syncPill">
+      <div class="sync-dot" id="syncDot"></div>
+      <span id="syncText">Offline</span>
+    </div>
+  </div>
+  <div class="cupboard-body">
+    <div class="cupboard-frame">
+      <div class="top-rail"></div>
+      <div class="interior">
+        <div class="section-a"><div class="grid-2x3" id="grid2x3"></div></div>
+        <div class="middle-row">
+          <div class="section-b"><div class="grid-2x2" id="grid2x2"></div></div>
+          <div class="section-c">
+            <div class="locker-cell" onclick="openApartment('locker')">
+              <div class="locker-face"><span class="locker-icon">🔐</span><div class="locker-name">Locker</div></div>
+              <div class="locker-handle"></div>
+            </div>
+            <div class="grid-2x1" id="grid2x1"></div>
+          </div>
+        </div>
+        <div class="section-d" onclick="openApartment('storeroom')">
+          <div class="storeroom-inner"><span>📚</span><span>Academic Store Room</span></div>
+        </div>
+      </div>
+      <div class="bottom-rail"></div>
+    </div>
+    <div class="cupboard-legs"><div class="leg"></div><div class="leg"></div></div>
+  </div>
+</div>
+
+<!-- ══ APARTMENT SCREEN ══ -->
+<div class="screen" id="apartmentScreen">
+  <div class="scene-bar">
+    <span class="scene-bar-title" id="aptSceneLabel">Section</span>
+    <div class="sync-pill" onclick="syncNow()"><div class="sync-dot" id="syncDot2"></div><span id="syncText2">Offline</span></div>
+  </div>
+  <div class="apt-header">
+    <h2 id="aptTitle">Section</h2>
+    <p>Viewed from the top — select a column</p>
+  </div>
+  <button class="back-btn" onclick="goBack('cupboard')">← Cupboard</button>
+  <div class="topview-container">
+    <div class="topview-label">Top View · Tap a column to open</div>
+    <div class="topview-grid" id="topviewGrid"></div>
+  </div>
+</div>
+
+<!-- ══ CLOTHES SCREEN ══ -->
+<div class="screen" id="clothesScreen">
+  <div class="scene-bar">
+    <span class="scene-bar-title" id="clothesSceneLabel">Column</span>
+    <div class="sync-pill" onclick="syncNow()"><div class="sync-dot" id="syncDot3"></div><span id="syncText3">Offline</span></div>
+  </div>
+  <div class="clothes-header-bar">
+    <h2 id="clothesTitle">Column</h2>
+    <p id="clothesSub">section · items</p>
+  </div>
+  <button class="back-btn" onclick="goBack('apartment')">← Section</button>
+  <div class="clothes-toolbar">
+    <button class="tool-btn primary" onclick="openAddCloth()">＋ Add Item</button>
+    <button class="tool-btn" onclick="openRenameCol()">✏️ Rename</button>
+  </div>
+  <div class="clothes-list" id="clothesList"></div>
+</div>
+
+<!-- ══ MODAL ══ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <div class="modal-drag"></div>
+    <h3 id="modalTitle">Modal</h3>
+    <div id="modalBody"></div>
+    <div class="modal-btns">
+      <button class="m-cancel" onclick="closeModal()">Cancel</button>
+      <button class="m-confirm" onclick="modalConfirm()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// GOOGLE DRIVE SYNC CONFIG
+// Replace YOUR_CLIENT_ID with your Google OAuth Client ID
+// ═══════════════════════════════════════════════════
+const GOOGLE_CLIENT_ID = 'YOUR_CLIENT_ID.apps.googleusercontent.com';
+const SCOPES = 'https://www.googleapis.com/auth/drive.appdata';
+const FILE_NAME = 'cupboard_data.json';
+
+let gapi_loaded = false;
+let tokenClient = null;
+let accessToken = null;
+let driveFileId = null;
+let userInfo = null;
+let offlineMode = false;
+
+// ═══════════════════════════════════════════════════
+// DEFAULT DATA
+// ═══════════════════════════════════════════════════
+const DEFAULT_DB = {
+  sections: {
+    A: {
+      name:"Top Section", icon:"👕", layout:{rows:2,cols:3},
+      columns:[
+        {id:'A1',name:'Formal Shirts',items:[{id:1,name:'White Oxford',color:'#f0f0ee',desc:'Formal',imgUrl:''},{id:2,name:'Light Blue Shirt',color:'#7ab0d0',desc:'Formal',imgUrl:''}]},
+        {id:'A2',name:'T-Shirts',items:[{id:3,name:'White Basic Tee',color:'#f0f0f0',desc:'Casual',imgUrl:''},{id:4,name:'Black Graphic Tee',color:'#2a2a2a',desc:'Casual',imgUrl:''}]},
+        {id:'A3',name:'Polos',items:[{id:6,name:'Navy Polo',color:'#1a3060',desc:'Semi-formal',imgUrl:''}]},
+        {id:'A4',name:'Hoodies',items:[{id:7,name:'Grey Hoodie',color:'#888',desc:'Winter',imgUrl:''},{id:8,name:'Black Hoodie',color:'#1a1a1a',desc:'Winter',imgUrl:''}]},
+        {id:'A5',name:'Sweaters',items:[]},
+        {id:'A6',name:'Misc Tops',items:[]},
+      ]
+    },
+    B: {
+      name:"Middle Left", icon:"👖", layout:{rows:2,cols:2},
+      columns:[
+        {id:'B1',name:'Jeans',items:[{id:9,name:'Dark Blue Jeans',color:'#1a3060',desc:'Denim',imgUrl:''},{id:10,name:'Black Jeans',color:'#111',desc:'Denim',imgUrl:''}]},
+        {id:'B2',name:'Trousers',items:[{id:11,name:'Beige Chino',color:'#c9a870',desc:'Casual',imgUrl:''}]},
+        {id:'B3',name:'Shorts',items:[{id:13,name:'Navy Shorts',color:'#2a4070',desc:'Summer',imgUrl:''}]},
+        {id:'B4',name:'Ethnic Lower',items:[{id:14,name:'Daura Suruwal',color:'#6a2020',desc:'Ethnic',imgUrl:''}]},
+      ]
+    },
+    locker: {
+      name:"Locker", icon:"🔐", layout:{rows:1,cols:1},
+      columns:[{id:'L1',name:'Private Items',items:[{id:20,name:'Watch',color:'#c0a040',desc:'Accessory',imgUrl:''},{id:21,name:'Documents',color:'#c09050',desc:'Important',imgUrl:''}]}]
+    },
+    C: {
+      name:"Side Section", icon:"🧥", layout:{rows:2,cols:1},
+      columns:[
+        {id:'C1',name:'Jackets',items:[{id:15,name:'Denim Jacket',color:'#3a5080',desc:'Casual',imgUrl:''},{id:16,name:'Blazer',color:'#2a2a3a',desc:'Formal',imgUrl:''}]},
+        {id:'C2',name:'Ethnic Top',items:[{id:17,name:'Black Kurta',color:'#111',desc:'Ethnic',imgUrl:''},{id:18,name:'Maroon Kurta',color:'#6a2020',desc:'Ethnic',imgUrl:''}]},
+      ]
+    },
+    storeroom: {
+      name:"Academic Store", icon:"📚", layout:{rows:1,cols:1},
+      columns:[{id:'S1',name:'Store Room',items:[{id:30,name:'Physics Book',color:'#e07030',desc:'Academic',imgUrl:''},{id:31,name:'Notes Bundle',color:'#d0c050',desc:'Academic',imgUrl:''}]}]
+    }
+  }
+};
+
+let db = JSON.parse(JSON.stringify(DEFAULT_DB));
+let state = { activeSectionId:null, activeColumnId:null, modalAction:null, nextId:200 };
+
+// ═══════════════════════════════════════════════════
+// LOCAL STORAGE (offline fallback)
+// ═══════════════════════════════════════════════════
+function saveLocal() {
+  localStorage.setItem('cupboard_db', JSON.stringify(db));
+  localStorage.setItem('cupboard_state', JSON.stringify({nextId: state.nextId}));
+}
+function loadLocal() {
+  const saved = localStorage.getItem('cupboard_db');
+  if (saved) { try { db = JSON.parse(saved); } catch(e){} }
+  const s = localStorage.getItem('cupboard_state');
+  if (s) { try { const p = JSON.parse(s); state.nextId = p.nextId||200; } catch(e){} }
+}
+
+// ═══════════════════════════════════════════════════
+// GOOGLE DRIVE
+// ═══════════════════════════════════════════════════
+function loadGoogleScripts() {
+  return new Promise(res => {
+    const s1 = document.createElement('script');
+    s1.src = 'https://accounts.google.com/gsi/client';
+    s1.onload = () => {
+      const s2 = document.createElement('script');
+      s2.src = 'https://apis.google.com/js/api.js';
+      s2.onload = () => {
+        gapi.load('client', async () => {
+          await gapi.client.init({ discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'] });
+          gapi_loaded = true;
+          res();
+        });
+      };
+      document.head.appendChild(s2);
+    };
+    document.head.appendChild(s1);
+  });
+}
+
+async function signInWithGoogle() {
+  setAuthStatus('Connecting...', 'syncing');
+  try {
+    if (!gapi_loaded) await loadGoogleScripts();
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: SCOPES + ' https://www.googleapis.com/auth/userinfo.profile',
+      callback: async (resp) => {
+        if (resp.error) { setAuthStatus('Sign-in failed', ''); return; }
+        accessToken = resp.access_token;
+        gapi.client.setToken({ access_token: accessToken });
+        await fetchUserInfo();
+        await loadFromDrive();
+        completeAuth();
+      }
+    });
+    tokenClient.requestAccessToken();
+  } catch(e) {
+    setAuthStatus('Error: ' + e.message, '');
+    console.error(e);
+  }
+}
+
+async function fetchUserInfo() {
+  try {
+    const r = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+      headers: { Authorization: 'Bearer ' + accessToken }
+    });
+    userInfo = await r.json();
+  } catch(e){}
+}
+
+async function loadFromDrive() {
+  try {
+    const res = await gapi.client.drive.files.list({
+      spaces: 'appDataFolder',
+      q: `name='${FILE_NAME}'`,
+      fields: 'files(id,name)'
+    });
+    const files = res.result.files;
+    if (files && files.length > 0) {
+      driveFileId = files[0].id;
+      const content = await gapi.client.drive.files.get({ fileId: driveFileId, alt: 'media' });
+      db = JSON.parse(content.body);
+      saveLocal();
+      showToast('Data loaded from Google Drive ✓');
+    } else {
+      await saveToDrive();
+    }
+  } catch(e) { console.error('Drive load error', e); }
+}
+
+async function saveToDrive() {
+  if (!accessToken) { saveLocal(); return; }
+  const content = JSON.stringify(db);
+  const metadata = { name: FILE_NAME, parents: driveFileId ? undefined : ['appDataFolder'] };
+  const form = new FormData();
+  form.append('metadata', new Blob([JSON.stringify(metadata)], {type:'application/json'}));
+  form.append('file', new Blob([content], {type:'application/json'}));
+
+  const url = driveFileId
+    ? `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=multipart`
+    : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+  const method = driveFileId ? 'PATCH' : 'POST';
+
+  const r = await fetch(url, { method, headers:{ Authorization:'Bearer '+accessToken }, body:form });
+  const data = await r.json();
+  if (!driveFileId) driveFileId = data.id;
+  saveLocal();
+  setSyncStatus('synced');
+}
+
+function setSyncStatus(status) {
+  const dots = document.querySelectorAll('.sync-dot');
+  const texts = ['syncText','syncText2','syncText3'].map(id => document.getElementById(id));
+  dots.forEach(d => { d.className = 'sync-dot'; if(status==='synced') d.classList.add('connected'); if(status==='syncing') d.classList.add('syncing'); });
+  const label = status==='synced' ? 'Synced ✓' : status==='syncing' ? 'Syncing...' : 'Offline';
+  texts.forEach(t => { if(t) t.textContent = label; });
+}
+
+async function syncNow() {
+  if (!accessToken) { showToast('Sign in to sync'); return; }
+  setSyncStatus('syncing');
+  await saveToDrive();
+  showToast('Saved to Google Drive ✓');
+}
+
+function setAuthStatus(msg, dotClass) {
+  document.getElementById('authStatusText').textContent = msg;
+  const dot = document.getElementById('authDot');
+  dot.className = 'sync-dot';
+  if(dotClass) dot.classList.add(dotClass);
+}
+
+function skipAuth() {
+  offlineMode = true;
+  loadLocal();
+  showScreen('welcomeScreen');
+  setSyncStatus('offline');
+}
+
+function completeAuth() {
+  if (userInfo) {
+    document.getElementById('welcomeUser').style.display = 'flex';
+    document.getElementById('welcomeAvatar').src = userInfo.picture || '';
+    document.getElementById('welcomeName').textContent = userInfo.given_name || userInfo.name || '';
+  }
+  setSyncStatus('synced');
+  showScreen('welcomeScreen');
+}
+
+// ═══════════════════════════════════════════════════
+// SAVE (auto-save after every change)
+// ═══════════════════════════════════════════════════
+async function autoSave() {
+  saveLocal();
+  if (accessToken) {
+    setSyncStatus('syncing');
+    try { await saveToDrive(); setSyncStatus('synced'); }
+    catch(e) { setSyncStatus('offline'); }
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// SCREENS
+// ═══════════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function openCupboard() {
+  const dc = document.getElementById('doorContainer');
+  dc.classList.remove('hidden');
+  document.getElementById('doorLeft').classList.remove('open');
+  document.getElementById('doorRight').classList.remove('open');
+  setTimeout(() => { showScreen('cupboardScreen'); renderCupboardCells(); }, 100);
+  setTimeout(() => { document.getElementById('doorLeft').classList.add('open'); document.getElementById('doorRight').classList.add('open'); }, 300);
+  setTimeout(() => dc.classList.add('hidden'), 1900);
+}
+
+function goBack(to) {
+  if (to === 'cupboard') { state.activeSectionId = null; showScreen('cupboardScreen'); }
+  else if (to === 'apartment') { state.activeColumnId = null; openApartment(state.activeSectionId); }
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER CUPBOARD
+// ═══════════════════════════════════════════════════
+function renderCupboardCells() {
+  renderGrid('grid2x3', 'A');
+  renderGrid('grid2x2', 'B');
+  renderGrid('grid2x1', 'C');
+}
+function renderGrid(gridId, secId) {
+  const g = document.getElementById(gridId); g.innerHTML = '';
+  db.sections[secId].columns.forEach(col => {
+    const d = document.createElement('div'); d.className = 'apt-cell';
+    d.onclick = () => openApartment(secId);
+    d.innerHTML = `<div class="cell-icon">${db.sections[secId].icon}</div><div class="cell-name">${col.name}</div>`;
+    g.appendChild(d);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// APARTMENT (top-view)
+// ═══════════════════════════════════════════════════
+function openApartment(sectionId) {
+  state.activeSectionId = sectionId;
+  const sec = db.sections[sectionId];
+  document.getElementById('aptTitle').textContent = sec.icon + ' ' + sec.name;
+  document.getElementById('aptSceneLabel').textContent = sec.name;
+
+  const grid = document.getElementById('topviewGrid');
+  grid.innerHTML = '';
+  grid.style.gridTemplateColumns = `repeat(${sec.layout.cols}, 1fr)`;
+
+  sec.columns.forEach(col => {
+    const div = document.createElement('div');
+    div.className = 'topview-col';
+    div.onclick = () => openColumn(sectionId, col.id);
+
+    const stack = document.createElement('div');
+    stack.className = 'clothes-stack';
+    for (let i = 0; i < Math.max(Math.min(col.items.length, 5), 3); i++) {
+      const s = document.createElement('div');
+      s.className = 'cloth-top-strip';
+      s.style.background = col.items[i] ? col.items[i].color : 'rgba(0,0,0,0.08)';
+      if (!col.items[i]) s.style.border = '1px dashed rgba(0,0,0,0.15)';
+      stack.appendChild(s);
+    }
+
+    div.innerHTML = `<div class="topview-col-name">${col.name}</div>`;
+    div.insertBefore(stack, div.firstChild);
+    const cnt = document.createElement('div'); cnt.className = 'topview-col-count'; cnt.textContent = col.items.length + ' items';
+    div.appendChild(cnt);
+    grid.appendChild(div);
+  });
+
+  showScreen('apartmentScreen');
+}
+
+// ═══════════════════════════════════════════════════
+// CLOTHES VIEW
+// ═══════════════════════════════════════════════════
+function openColumn(sectionId, colId) {
+  state.activeSectionId = sectionId; state.activeColumnId = colId;
+  const sec = db.sections[sectionId];
+  const col = sec.columns.find(c => c.id === colId);
+  document.getElementById('clothesTitle').textContent = sec.icon + ' ' + col.name;
+  document.getElementById('clothesSceneLabel').textContent = col.name;
+  renderClothes();
+  showScreen('clothesScreen');
+}
+
+function renderClothes() {
+  const sec = db.sections[state.activeSectionId];
+  const col = sec.columns.find(c => c.id === state.activeColumnId);
+  document.getElementById('clothesSub').textContent = sec.name + ' · ' + col.items.length + ' items';
+  const list = document.getElementById('clothesList'); list.innerHTML = '';
+
+  if (!col.items.length) {
+    list.innerHTML = `<div class="empty-clothes"><div class="e-icon">🧺</div><p>Empty column.<br>Add your first item!</p></div>`;
+    return;
+  }
+  col.items.forEach(item => {
+    const div = document.createElement('div'); div.className = 'cloth-item';
+    const thumb = document.createElement('div'); thumb.className = 'cloth-thumb';
+    if (item.imgUrl) {
+      thumb.innerHTML = `<img src="${item.imgUrl}" alt="${item.name}" onerror="this.parentNode.style.background='${item.color}';this.remove()">`;
+    } else {
+      thumb.style.background = item.color;
+      thumb.textContent = sec.icon;
+    }
+    div.innerHTML = `
+      <div class="cloth-details">
+        <div class="cloth-item-name">${item.name}</div>
+        <div class="cloth-item-meta"><span class="cloth-color-dot" style="background:${item.color}"></span>${item.desc||''}</div>
+      </div>
+      <div class="cloth-item-actions">
+        <button class="icon-btn" onclick="openEditCloth(${item.id})">✏️</button>
+        <button class="icon-btn del" onclick="confirmDeleteCloth(${item.id})">🗑️</button>
+      </div>`;
+    div.insertBefore(thumb, div.firstChild);
+    list.appendChild(div);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════
+function openModal(title, bodyHtml, action) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHtml;
+  state.modalAction = action;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); state.modalAction = null; }
+document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
+
+async function modalConfirm() {
+  const a = state.modalAction; if (!a) return;
+  const sec = db.sections[a.sectionId];
+  const col = sec && sec.columns.find(c => c.id === a.colId);
+
+  if (a.type === 'addCloth') {
+    const name = document.getElementById('mName').value.trim();
+    if (!name) return alert('Enter a name.');
+    col.items.push({ id: state.nextId++, name, desc: document.getElementById('mDesc').value.trim(), color: document.getElementById('mColor').value, imgUrl: document.getElementById('mImg').value.trim() });
+    renderClothes(); renderCupboardCells();
+  } else if (a.type === 'editCloth') {
+    const item = col.items.find(i => i.id === a.itemId);
+    const name = document.getElementById('mName').value.trim();
+    if (!name) return alert('Enter a name.');
+    item.name = name; item.desc = document.getElementById('mDesc').value.trim();
+    item.color = document.getElementById('mColor').value; item.imgUrl = document.getElementById('mImg').value.trim();
+    renderClothes();
+  } else if (a.type === 'deleteCloth') {
+    col.items = col.items.filter(i => i.id !== a.itemId);
+    renderClothes(); renderCupboardCells();
+  } else if (a.type === 'renameCol') {
+    const name = document.getElementById('mColName').value.trim();
+    if (!name) return alert('Enter a name.');
+    col.name = name;
+    document.getElementById('clothesTitle').textContent = sec.icon + ' ' + name;
+    renderCupboardCells();
+  }
+  closeModal();
+  await autoSave();
+}
+
+function openAddCloth() {
+  openModal('Add Clothing Item', `
+    <label>Item Name</label><input id="mName" placeholder="e.g. White Oxford Shirt" />
+    <label>Description</label><input id="mDesc" placeholder="e.g. Formal" />
+    <label>Color</label><input id="mColor" type="color" value="#5c7aa8" />
+    <label>Image URL (optional)</label><input id="mImg" placeholder="https://..." />
+  `, { type:'addCloth', sectionId:state.activeSectionId, colId:state.activeColumnId });
+}
+function openEditCloth(itemId) {
+  const sec = db.sections[state.activeSectionId];
+  const item = sec.columns.find(c=>c.id===state.activeColumnId).items.find(i=>i.id===itemId);
+  openModal('Edit Item', `
+    <label>Item Name</label><input id="mName" value="${item.name}" />
+    <label>Description</label><input id="mDesc" value="${item.desc||''}" />
+    <label>Color</label><input id="mColor" type="color" value="${item.color||'#888'}" />
+    <label>Image URL</label><input id="mImg" value="${item.imgUrl||''}" />
+  `, { type:'editCloth', sectionId:state.activeSectionId, colId:state.activeColumnId, itemId });
+}
+function confirmDeleteCloth(itemId) {
+  const item = db.sections[state.activeSectionId].columns.find(c=>c.id===state.activeColumnId).items.find(i=>i.id===itemId);
+  openModal('Remove Item', `<p style="color:var(--wood-grain);font-size:0.9rem">Remove <strong style="color:var(--accent)">${item.name}</strong>?</p>`,
+    { type:'deleteCloth', sectionId:state.activeSectionId, colId:state.activeColumnId, itemId });
+}
+function openRenameCol() {
+  const col = db.sections[state.activeSectionId].columns.find(c=>c.id===state.activeColumnId);
+  openModal('Rename Column', `<label>Column Name</label><input id="mColName" value="${col.name}" />`,
+    { type:'renameCol', sectionId:state.activeSectionId, colId:state.activeColumnId });
+}
+
+// ═══════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════════════════
+// SERVICE WORKER
+// ═══════════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+// INIT
+loadLocal();
+</script>
+</body>
+</html>
